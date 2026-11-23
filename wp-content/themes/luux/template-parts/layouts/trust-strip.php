@@ -28,7 +28,7 @@ if (
 <section class="trust-strip bg-brand-white">
     <div class="container-site trust-strip__inner">
         <?php if ($rating) : ?>
-            <p class="trust-strip__rating font-body text-body text-brand-primary"><?php echo esc_html($rating); ?></p>
+            <p class="trust-strip__rating font-body text-body text-brand-primary"><?php echo function_exists('luux_acf_trust_strip_fix_text') ? esc_html(luux_acf_trust_strip_fix_text((string) $rating)) : esc_html($rating); ?></p>
         <?php endif; ?>
 
         <?php if ($press_logos) : ?>
@@ -37,14 +37,14 @@ if (
                 <?php foreach ($press_logos as $logo) :
                     if (empty($logo['name'])) continue;
                     ?>
-                    <li class="font-body text-caption font-black uppercase text-brand-primary"><?php echo esc_html($logo['name']); ?></li>
+                    <li class="font-body text-caption font-black uppercase text-brand-primary"><?php echo function_exists('luux_acf_trust_strip_fix_text') ? esc_html(luux_acf_trust_strip_fix_text((string) $logo['name'])) : esc_html($logo['name']); ?></li>
                 <?php endforeach; ?>
             </ul>
         <?php endif; ?>
 
         <?php if ($award) : ?>
             <div class="trust-strip__divider" aria-hidden="true"></div>
-            <p class="trust-strip__award font-body text-body text-brand-primary"><?php echo esc_html($award); ?></p>
+            <p class="trust-strip__award font-body text-body text-brand-primary"><?php echo function_exists('luux_acf_trust_strip_fix_text') ? esc_html(luux_acf_trust_strip_fix_text((string) $award)) : esc_html($award); ?></p>
         <?php endif; ?>
     </div>
 </section>

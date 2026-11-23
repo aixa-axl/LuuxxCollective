@@ -113,16 +113,86 @@ function luux_acf_trust_strip_capture_rest_request(WP_REST_Request $request): vo
  * @param array<string|int, mixed> $logos
  * @return list<array<string, mixed>>
  */
+/**
+ * Turn stored unicode escapes (u00c9, \u00a3) into the real character.
+ */
+function luux_acf_trust_strip_fix_text(mixed $value): string {
+    if (! is_string($value) || $value === '') {
+        return is_string($value) ? $value : '';
+    }
+
+    if (! function_exists('luux_normalize_legal_typography')) {
+        return $value;
+    }
+
+    return luux_normalize_legal_typography($value);
+}
+
 function luux_acf_trust_strip_normalize_logos(array $logos): array {
     $normalized = [];
 
     foreach ($logos as $logo) {
-        if (is_array($logo)) {
-            $normalized[] = $logo;
+        if (! is_array($logo)) {
+            continue;
         }
+
+        foreach (['name', 'field_luux_trust_strip_press_name'] as $key) {
+            if (isset($logo[$key]) && is_string($logo[$key]) && $logo[$key] !== '') {
+                $logo[$key] = luux_acf_trust_strip_fix_text($logo[$key]);
+            }
+        }
+
+        $normalized[] = $logo;
     }
 
     return $normalized;
+}
+
+/**
+ * Rewrite stored trust-strip text so the editor shows É, £, quotes — not u00c9.
+ */
+function luux_acf_trust_strip_repair_stored_text(int $post_id): void {
+    if ($post_id < 1 || get_post_type($post_id) !== 'page') {
+        return;
+    }
+
+    foreach (luux_acf_trust_strip_db_row_indices($post_id) as $index) {
+        foreach (['rating', 'award'] as $name) {
+            $key = 'page_sections_' . $index . '_' . $name;
+            $raw = get_post_meta($post_id, $key, true);
+
+            if (! is_string($raw) || $raw === '') {
+                continue;
+            }
+
+            $fixed = luux_acf_trust_strip_fix_text($raw);
+
+            if ($fixed !== $raw) {
+                update_post_meta($post_id, $key, $fixed);
+            }
+        }
+
+        $count = (int) get_post_meta($post_id, 'page_sections_' . $index . '_press_logos', true);
+
+        for ($n = 0; $n < max($count, 1); $n++) {
+            $key = 'page_sections_' . $index . '_press_logos_' . $n . '_name';
+            $raw = get_post_meta($post_id, $key, true);
+
+            if (! is_string($raw) || $raw === '') {
+                if ($n >= $count) {
+                    break;
+                }
+
+                continue;
+            }
+
+            $fixed = luux_acf_trust_strip_fix_text($raw);
+
+            if ($fixed !== $raw) {
+                update_post_meta($post_id, $key, $fixed);
+            }
+        }
+    }
 }
 
 /** @return list<array<string, mixed>> */
@@ -407,6 +477,10 @@ function luux_acf_persist_trust_strip_row(int $post_id, int $db_index, array $ro
             continue;
         }
 
+        if (is_string($value)) {
+            $value = luux_acf_trust_strip_fix_text($value);
+        }
+
         luux_acf_replace_section_meta($post_id, $prefix . $name, $value, $ref);
     }
 
@@ -628,7 +702,7 @@ function luux_trust_strip_press_logos_from_meta(int $post_id, int $row_index): a
             $name = $logo['name'] ?? $logo['field_luux_trust_strip_press_name'] ?? null;
 
             if ($name !== null && $name !== '') {
-                $rows[] = ['name' => (string) $name];
+                $rows[] = ['name' => luux_acf_trust_strip_fix_text((string) $name)];
             }
         }
 
@@ -660,7 +734,7 @@ function luux_trust_strip_press_logos_from_meta(int $post_id, int $row_index): a
         $name = luux_read_section_meta($post_id, $row_index, 'press_logos_' . $i . '_name');
 
         if ($name !== null && $name !== '') {
-            $rows[] = ['name' => (string) $name];
+            $rows[] = ['name' => luux_acf_trust_strip_fix_text((string) $name)];
         }
     }
 
@@ -710,6 +784,7 @@ add_filter('acf/load_value', function ($value, $post_id, $field) {
     }
 
     if ($name === 'press_logos' && $key === 'field_luux_trust_strip_press') {
+        luux_acf_trust_strip_repair_stored_text((int) $post_id);
         $from_meta = luux_trust_strip_press_logos_from_meta((int) $post_id, $row_index);
 
         return $from_meta !== [] ? $from_meta : $value;
@@ -726,24 +801,34 @@ add_filter('acf/load_value', function ($value, $post_id, $field) {
         $direct = luux_read_section_meta((int) $post_id, $row_index, $name);
 
         if ($direct !== null && $direct !== '') {
-            return $direct;
+            return luux_acf_trust_strip_fix_text((string) $direct);
         }
     }
 
     if ($value !== null && $value !== false && $value !== '') {
-        return $value;
+        return is_string($value) ? luux_acf_trust_strip_fix_text($value) : $value;
     }
 
     $stash = get_post_meta((int) $post_id, LUUX_TRUST_STRIP_STASH_META, true);
 
     if (is_array($stash) && isset($stash[(string) $row_index][$name]) && $stash[(string) $row_index][$name] !== '') {
-        return $stash[(string) $row_index][$name];
+        return luux_acf_trust_strip_fix_text((string) $stash[(string) $row_index][$name]);
     }
 
     $direct = luux_read_section_meta((int) $post_id, $row_index, $name);
 
-    return ($direct !== null && $direct !== '') ? $direct : $value;
+    return ($direct !== null && $direct !== '') ? luux_acf_trust_strip_fix_text((string) $direct) : $value;
 }, 26, 3);
+
+add_action('load-post.php', function (): void {
+    $post_id = isset($_GET['post']) ? (int) $_GET['post'] : 0;
+
+    if ($post_id < 1 || get_post_type($post_id) !== 'page') {
+        return;
+    }
+
+    luux_acf_trust_strip_repair_stored_text($post_id);
+});
 
 add_filter('rest_pre_insert_page', function ($prepared_post, WP_REST_Request $request) {
     luux_acf_trust_strip_capture_rest_request($request);
