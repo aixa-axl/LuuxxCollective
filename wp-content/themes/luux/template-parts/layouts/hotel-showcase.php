@@ -30,12 +30,39 @@ if (! $hotels) {
     return;
 }
 
-foreach ($hotels as &$hotel) {
-    if (is_array($hotel) && ! empty($hotel['cta']['title'])) {
-        $hotel['cta']['title'] = str_replace(['\\u2192', 'u2192'], '→', (string) $hotel['cta']['title']);
+if (function_exists('luux_hotel_showcase_fix_text')) {
+    foreach (['heading', 'intro', 'footnote'] as $field) {
+        if (! empty(${$field}) && is_string(${$field})) {
+            ${$field} = luux_hotel_showcase_fix_text(${$field});
+        }
     }
+
+    foreach ($hotels as &$hotel) {
+        if (! is_array($hotel)) {
+            continue;
+        }
+
+        foreach (['name', 'description'] as $field) {
+            if (! empty($hotel[$field]) && is_string($hotel[$field])) {
+                $hotel[$field] = luux_hotel_showcase_fix_text($hotel[$field]);
+            }
+        }
+
+        if (! empty($hotel['inclusions']) && is_array($hotel['inclusions'])) {
+            foreach ($hotel['inclusions'] as &$row) {
+                if (is_array($row) && ! empty($row['text']) && is_string($row['text'])) {
+                    $row['text'] = luux_hotel_showcase_fix_text($row['text']);
+                }
+            }
+            unset($row);
+        }
+
+        if (! empty($hotel['cta']['title'])) {
+            $hotel['cta']['title'] = luux_hotel_showcase_fix_text((string) $hotel['cta']['title']);
+        }
+    }
+    unset($hotel);
 }
-unset($hotel);
 
 $panel_id = 'hotel-showcase-' . get_row_index();
 ?>

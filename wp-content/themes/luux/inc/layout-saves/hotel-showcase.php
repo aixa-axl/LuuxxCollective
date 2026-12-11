@@ -143,13 +143,28 @@ function luux_acf_hotel_showcase_normalize_link(mixed $value): ?array {
     }
 
     $title = isset($value['title']) ? (string) $value['title'] : '';
-    $title = str_replace(['\\u2192', 'u2192'], '→', $title);
+    $title = function_exists('luux_hotel_showcase_fix_text') ? luux_hotel_showcase_fix_text($title) : str_replace(['\\u2192', 'u2192'], '→', $title);
 
     return [
         'url'    => (string) $value['url'],
         'title'  => $title,
         'target' => isset($value['target']) ? (string) $value['target'] : '',
     ];
+}
+
+/**
+ * Turn stored unicode escapes in Hotel Showcase copy into the real character.
+ */
+function luux_hotel_showcase_fix_text(mixed $value): string {
+    if (! is_string($value) || $value === '') {
+        return is_string($value) ? $value : '';
+    }
+
+    if (function_exists('luux_normalize_legal_typography')) {
+        return luux_normalize_legal_typography($value);
+    }
+
+    return str_replace(['\\u2192', 'u2192'], '→', $value);
 }
 
 /**
@@ -420,7 +435,7 @@ function luux_acf_persist_hotel_showcase_hotels(int $post_id, int $db_index, arr
             luux_acf_replace_section_meta(
                 $post_id,
                 $prefix . 'hotels_' . $i . '_name',
-                (string) $name,
+                luux_hotel_showcase_fix_text((string) $name),
                 'field_luux_hotel_showcase_hotel_name'
             );
             $has_value = true;
@@ -448,7 +463,7 @@ function luux_acf_persist_hotel_showcase_hotels(int $post_id, int $db_index, arr
             luux_acf_replace_section_meta(
                 $post_id,
                 $prefix . 'hotels_' . $i . '_description',
-                (string) $description,
+                luux_hotel_showcase_fix_text((string) $description),
                 'field_luux_hotel_showcase_hotel_description'
             );
             $has_value = true;
@@ -473,7 +488,7 @@ function luux_acf_persist_hotel_showcase_hotels(int $post_id, int $db_index, arr
                 luux_acf_replace_section_meta(
                     $post_id,
                     $prefix . 'hotels_' . $i . '_inclusions_' . (int) $j . '_text',
-                    (string) $text,
+                    luux_hotel_showcase_fix_text((string) $text),
                     'field_luux_hotel_showcase_inclusion_text'
                 );
                 $inc_count = (int) $j + 1;
@@ -529,6 +544,10 @@ function luux_acf_persist_hotel_showcase_row(int $post_id, int $db_index, array 
 
         if ($value === '' || $value === null) {
             continue;
+        }
+
+        if (is_string($value) && in_array($name, ['heading', 'intro', 'footnote'], true)) {
+            $value = luux_hotel_showcase_fix_text($value);
         }
 
         luux_acf_replace_section_meta($post_id, $prefix . $name, $value, $ref);
@@ -788,7 +807,7 @@ function luux_hotel_showcase_hotels_from_meta(int $post_id, int $row_index): arr
         $name = luux_read_section_meta($post_id, $row_index, 'hotels_' . $i . '_name');
 
         if ($name !== null && $name !== '') {
-            $hotel['name'] = (string) $name;
+            $hotel['name'] = luux_hotel_showcase_fix_text((string) $name);
         }
 
         $image = luux_read_section_meta($post_id, $row_index, 'hotels_' . $i . '_image');
@@ -800,7 +819,7 @@ function luux_hotel_showcase_hotels_from_meta(int $post_id, int $row_index): arr
         $description = luux_read_section_meta($post_id, $row_index, 'hotels_' . $i . '_description');
 
         if ($description !== null && $description !== '') {
-            $hotel['description'] = (string) $description;
+            $hotel['description'] = luux_hotel_showcase_fix_text((string) $description);
         }
 
         $inc_count_raw = luux_read_section_meta($post_id, $row_index, 'hotels_' . $i . '_inclusions');
@@ -817,7 +836,7 @@ function luux_hotel_showcase_hotels_from_meta(int $post_id, int $row_index): arr
                 $text = $inc['text'] ?? $inc['field_luux_hotel_showcase_inclusion_text'] ?? null;
 
                 if ($text !== null && $text !== '') {
-                    $inclusions[] = ['text' => (string) $text];
+                    $inclusions[] = ['text' => luux_hotel_showcase_fix_text((string) $text)];
                 }
             }
 
@@ -831,7 +850,7 @@ function luux_hotel_showcase_hotels_from_meta(int $post_id, int $row_index): arr
                 $text = luux_read_section_meta($post_id, $row_index, 'hotels_' . $i . '_inclusions_' . $j . '_text');
 
                 if ($text !== null && $text !== '') {
-                    $inclusions[] = ['text' => (string) $text];
+                    $inclusions[] = ['text' => luux_hotel_showcase_fix_text((string) $text)];
                 }
             }
 
@@ -866,7 +885,7 @@ function luux_acf_hotel_showcase_map_hotel_item(array $hotel): array {
     $name = $hotel['name'] ?? $hotel['field_luux_hotel_showcase_hotel_name'] ?? null;
 
     if ($name !== null && $name !== '') {
-        $mapped['name'] = (string) $name;
+        $mapped['name'] = luux_hotel_showcase_fix_text((string) $name);
     }
 
     $image = $hotel['image'] ?? $hotel['field_luux_hotel_showcase_hotel_image'] ?? null;
@@ -878,7 +897,7 @@ function luux_acf_hotel_showcase_map_hotel_item(array $hotel): array {
     $description = $hotel['description'] ?? $hotel['field_luux_hotel_showcase_hotel_description'] ?? null;
 
     if ($description !== null && $description !== '') {
-        $mapped['description'] = (string) $description;
+        $mapped['description'] = luux_hotel_showcase_fix_text((string) $description);
     }
 
     $inclusions = $hotel['inclusions'] ?? $hotel['field_luux_hotel_showcase_hotel_inclusions'] ?? null;
@@ -894,7 +913,7 @@ function luux_acf_hotel_showcase_map_hotel_item(array $hotel): array {
             $text = $inc['text'] ?? $inc['field_luux_hotel_showcase_inclusion_text'] ?? null;
 
             if ($text !== null && $text !== '') {
-                $mapped_incs[] = ['text' => (string) $text];
+                $mapped_incs[] = ['text' => luux_hotel_showcase_fix_text((string) $text)];
             }
         }
 
@@ -973,23 +992,29 @@ add_filter('acf/load_value', function ($value, $post_id, $field) {
         $direct = luux_read_section_meta((int) $post_id, $row_index, $name);
 
         if ($direct !== null && $direct !== '') {
-            return $direct;
+            return $name === 'section_id' ? $direct : luux_hotel_showcase_fix_text((string) $direct);
         }
     }
 
     if ($value !== null && $value !== false && $value !== '') {
-        return $value;
+        return ($name === 'section_id' || ! is_string($value)) ? $value : luux_hotel_showcase_fix_text($value);
     }
 
     $stash = get_post_meta((int) $post_id, LUUX_HOTEL_SHOWCASE_STASH_META, true);
 
     if (is_array($stash) && isset($stash[(string) $row_index][$name]) && $stash[(string) $row_index][$name] !== '') {
-        return $stash[(string) $row_index][$name];
+        $stashed = $stash[(string) $row_index][$name];
+
+        return $name === 'section_id' ? $stashed : luux_hotel_showcase_fix_text((string) $stashed);
     }
 
     $direct = luux_read_section_meta((int) $post_id, $row_index, $name);
 
-    return ($direct !== null && $direct !== '') ? $direct : $value;
+    if ($direct !== null && $direct !== '') {
+        return $name === 'section_id' ? $direct : luux_hotel_showcase_fix_text((string) $direct);
+    }
+
+    return $value;
 }, 26, 3);
 
 add_filter('rest_pre_insert_page', function ($prepared_post, WP_REST_Request $request) {
