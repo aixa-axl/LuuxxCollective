@@ -73,6 +73,10 @@ if (function_exists('luux_suite_grid_fix_text')) {
         unset($category);
     }
 }
+
+if (is_string($filter_label) && strcasecmp(trim($filter_label), 'Filter by location') === 0) {
+    $filter_label = __('Filter', 'luux');
+}
 ?>
 
 <section<?php echo $section_id ? ' id="' . esc_attr($section_id) . '"' : ''; ?> class="suite-grid section-pad" data-suite-grid>
