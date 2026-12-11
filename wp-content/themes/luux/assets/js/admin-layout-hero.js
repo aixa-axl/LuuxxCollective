@@ -129,7 +129,73 @@
             delete fields.background_video;
         }
 
+        var ctas = readCtas($layout);
+
+        if (ctas.length) {
+            fields.ctas_json = JSON.stringify(ctas);
+        }
+
         return fields;
+    }
+
+    function readCtas($layout) {
+        var ctas = [];
+        var $repeater = $layout.find('.acf-field[data-key="field_luux_hero_ctas"], .acf-field[data-name="ctas"]').first();
+
+        if (!$repeater.length) {
+            return ctas;
+        }
+
+        var repeaterField = (typeof acf !== 'undefined' && typeof acf.getField === 'function') ? acf.getField($repeater) : null;
+        var $rows = repeaterField && typeof repeaterField.$rows === 'function'
+            ? repeaterField.$rows()
+            : $repeater.find('.acf-row').not('.acf-clone');
+
+        $rows.each(function () {
+            var $row = $(this);
+
+            if ($row.hasClass('acf-clone')) {
+                return;
+            }
+
+            var $link = $row.find('.acf-field[data-key="field_luux_hero_cta_link"], .acf-field[data-name="link"]').first();
+            var value = null;
+
+            if ($link.length && typeof acf !== 'undefined' && typeof acf.getField === 'function') {
+                var field = acf.getField($link);
+
+                if (field && typeof field.val === 'function') {
+                    value = field.val();
+                }
+            }
+
+            if (!value || typeof value !== 'object') {
+                value = {
+                    title: String($row.find('input[type="text"], input[name*="[title]"]').first().val() || ''),
+                    url: String($row.find('input[type="url"], input[name*="[url]"], input[name*="[href]"]').first().val() || ''),
+                    target: String($row.find('input[name*="[target]"]').first().val() || ''),
+                };
+            }
+
+            var url = String(value.url || value.href || '');
+
+            if (!url) {
+                return;
+            }
+
+            var link = {
+                title: String(value.title || ''),
+                url: url,
+                target: String(value.target || ''),
+            };
+
+            ctas.push({
+                link: link,
+                field_luux_hero_cta_link: link,
+            });
+        });
+
+        return ctas;
     }
 
     function getHeroRows() {
@@ -240,6 +306,19 @@
                 acfRow[name] = fields[name];
             }
         });
+
+        if (fields.ctas_json) {
+            try {
+                var ctas = JSON.parse(fields.ctas_json);
+
+                if ($.isArray(ctas) && ctas.length) {
+                    acfRow.field_luux_hero_ctas = ctas;
+                    acfRow.ctas = ctas;
+                }
+            } catch (error) {
+                // Leave stored CTAs untouched when the editor payload is unreadable.
+            }
+        }
 
         return acfRow;
     }

@@ -273,7 +273,22 @@ function luux_acf_hero_early_post_rows(): array {
         $row = ['acf_fc_layout' => 'hero'];
 
         foreach ($fields as $name => $value) {
-            if (! is_string($name) || ! array_key_exists($name, $name_to_key)) {
+            if (! is_string($name)) {
+                continue;
+            }
+
+            if ($name === 'ctas_json') {
+                $ctas = luux_acf_hero_decode_ctas_json(is_string($value) ? $value : '');
+
+                if ($ctas !== []) {
+                    $row['field_luux_hero_ctas'] = $ctas;
+                    $row['ctas']                 = $ctas;
+                }
+
+                continue;
+            }
+
+            if (! array_key_exists($name, $name_to_key)) {
                 continue;
             }
 
@@ -412,6 +427,54 @@ function luux_acf_hero_post_rows_with_indices(): array {
 }
 
 /**
+ * Decode CTA links captured from the hero editor. Empty or invalid payloads return [].
+ *
+ * @return list<array{link: array<string, string>, field_luux_hero_cta_link: array<string, string>}>
+ */
+function luux_acf_hero_decode_ctas_json(mixed $json): array {
+    if (! is_string($json) || $json === '') {
+        return [];
+    }
+
+    $decoded = json_decode(wp_unslash($json), true);
+
+    if (! is_array($decoded)) {
+        $decoded = json_decode($json, true);
+    }
+
+    if (! is_array($decoded)) {
+        return [];
+    }
+
+    $ctas = [];
+
+    foreach ($decoded as $cta) {
+        if (! is_array($cta)) {
+            continue;
+        }
+
+        $link = $cta['field_luux_hero_cta_link'] ?? $cta['link'] ?? null;
+
+        if (! is_array($link) || empty($link['url'])) {
+            continue;
+        }
+
+        $normalized = [
+            'title'  => (string) ($link['title'] ?? ''),
+            'url'    => (string) $link['url'],
+            'target' => (string) ($link['target'] ?? ''),
+        ];
+
+        $ctas[] = [
+            'link'                      => $normalized,
+            'field_luux_hero_cta_link'  => $normalized,
+        ];
+    }
+
+    return $ctas;
+}
+
+/**
  * @param array<int, array<string, mixed>> $ctas
  */
 function luux_acf_persist_hero_ctas(int $post_id, int $db_index, array $ctas): void {
@@ -491,7 +554,8 @@ function luux_acf_persist_hero_row(int $post_id, int $db_index, array $row): voi
 
     $ctas = $row['field_luux_hero_ctas'] ?? $row['ctas'] ?? null;
 
-    if (is_array($ctas)) {
+    // Only replace stored links when this save actually includes CTA rows.
+    if (is_array($ctas) && $ctas !== []) {
         luux_acf_persist_hero_ctas($post_id, $db_index, $ctas);
     }
 }
@@ -650,6 +714,17 @@ function luux_acf_ajax_save_hero_fields(): void {
 
     foreach ($fields as $name => $value) {
         if (! is_string($name) || $value === '' || $value === null) {
+            continue;
+        }
+
+        if ($name === 'ctas_json') {
+            $ctas = luux_acf_hero_decode_ctas_json(is_string($value) ? $value : '');
+
+            if ($ctas !== []) {
+                $row['field_luux_hero_ctas'] = $ctas;
+                $row['ctas']                 = $ctas;
+            }
+
             continue;
         }
 
