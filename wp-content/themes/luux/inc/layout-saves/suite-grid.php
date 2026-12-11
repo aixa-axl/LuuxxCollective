@@ -143,13 +143,28 @@ function luux_acf_suite_grid_normalize_link(mixed $value): ?array {
     }
 
     $title = isset($value['title']) ? (string) $value['title'] : '';
-    $title = str_replace(['\\u2192', 'u2192'], '→', $title);
+    $title = function_exists('luux_suite_grid_fix_text') ? luux_suite_grid_fix_text($title) : str_replace(['\\u2192', 'u2192'], '→', $title);
 
     return [
         'url'    => (string) $value['url'],
         'title'  => $title,
         'target' => isset($value['target']) ? (string) $value['target'] : '',
     ];
+}
+
+/**
+ * Turn stored unicode escapes in Suite Grid copy into the real character.
+ */
+function luux_suite_grid_fix_text(mixed $value): string {
+    if (! is_string($value) || $value === '') {
+        return is_string($value) ? $value : '';
+    }
+
+    if (function_exists('luux_normalize_legal_typography')) {
+        return luux_normalize_legal_typography($value);
+    }
+
+    return str_replace(['\\u2192', 'u2192'], '→', $value);
 }
 
 /**
@@ -875,7 +890,7 @@ function luux_acf_suite_grid_map_category_item(array $category): array {
         return [];
     }
 
-    return ['name' => (string) $name];
+    return ['name' => luux_suite_grid_fix_text((string) $name)];
 }
 
 /**
@@ -923,7 +938,7 @@ function luux_suite_grid_categories_from_meta(int $post_id, int $row_index): arr
         $name = luux_read_section_meta($post_id, $row_index, 'categories_' . $i . '_name');
 
         if ($name !== null && $name !== '') {
-            $rows[] = ['name' => (string) $name];
+            $rows[] = ['name' => luux_suite_grid_fix_text((string) $name)];
         }
     }
 
@@ -952,19 +967,19 @@ function luux_acf_suite_grid_map_suite_item(array $suite): array {
     $hotel_label = $suite['hotel_label'] ?? $suite['field_luux_suite_grid_suite_hotel_label'] ?? null;
 
     if ($hotel_label !== null && $hotel_label !== '') {
-        $mapped['hotel_label'] = (string) $hotel_label;
+        $mapped['hotel_label'] = luux_suite_grid_fix_text((string) $hotel_label);
     }
 
     $title = $suite['title'] ?? $suite['field_luux_suite_grid_suite_title'] ?? null;
 
     if ($title !== null && $title !== '') {
-        $mapped['title'] = (string) $title;
+        $mapped['title'] = luux_suite_grid_fix_text((string) $title);
     }
 
     $description = $suite['description'] ?? $suite['field_luux_suite_grid_suite_description'] ?? null;
 
     if ($description !== null && $description !== '') {
-        $mapped['description'] = (string) $description;
+        $mapped['description'] = luux_suite_grid_fix_text((string) $description);
     }
 
     $link = luux_acf_suite_grid_normalize_link(
@@ -1044,19 +1059,19 @@ function luux_suite_grid_suites_from_meta(int $post_id, int $row_index): array {
         $hotel_label = luux_read_section_meta($post_id, $row_index, 'suites_' . $i . '_hotel_label');
 
         if ($hotel_label !== null && $hotel_label !== '') {
-            $suite['hotel_label'] = (string) $hotel_label;
+            $suite['hotel_label'] = luux_suite_grid_fix_text((string) $hotel_label);
         }
 
         $title = luux_read_section_meta($post_id, $row_index, 'suites_' . $i . '_title');
 
         if ($title !== null && $title !== '') {
-            $suite['title'] = (string) $title;
+            $suite['title'] = luux_suite_grid_fix_text((string) $title);
         }
 
         $description = luux_read_section_meta($post_id, $row_index, 'suites_' . $i . '_description');
 
         if ($description !== null && $description !== '') {
-            $suite['description'] = (string) $description;
+            $suite['description'] = luux_suite_grid_fix_text((string) $description);
         }
 
         $link = luux_acf_suite_grid_normalize_link(
@@ -1146,23 +1161,21 @@ add_filter('acf/load_value', function ($value, $post_id, $field) {
         $direct = luux_read_section_meta((int) $post_id, $row_index, $name);
 
         if ($direct !== null && $direct !== '') {
-            return $direct;
+            return luux_suite_grid_fix_text((string) $direct);
         }
     }
 
     if ($value !== null && $value !== false && $value !== '') {
-        return $value;
+        return is_string($value) ? luux_suite_grid_fix_text($value) : $value;
     }
 
-    $stash = get_post_meta((int) $post_id, LUUX_SUITE_GRID_STASH_META, true);
-
     if (is_array($stash) && isset($stash[(string) $row_index][$name]) && $stash[(string) $row_index][$name] !== '') {
-        return $stash[(string) $row_index][$name];
+        return luux_suite_grid_fix_text((string) $stash[(string) $row_index][$name]);
     }
 
     $direct = luux_read_section_meta((int) $post_id, $row_index, $name);
 
-    return ($direct !== null && $direct !== '') ? $direct : $value;
+    return ($direct !== null && $direct !== '') ? luux_suite_grid_fix_text((string) $direct) : $value;
 }, 26, 3);
 
 add_filter('rest_pre_insert_page', function ($prepared_post, WP_REST_Request $request) {

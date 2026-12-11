@@ -41,11 +41,38 @@ if (! $suites) {
 }
 
 foreach ($suites as &$suite) {
-    if (is_array($suite) && ! empty($suite['link']['title'])) {
-        $suite['link']['title'] = str_replace(['\\u2192', 'u2192'], '→', (string) $suite['link']['title']);
+    if (! is_array($suite)) {
+        continue;
+    }
+
+    foreach (['hotel_label', 'title', 'description'] as $field) {
+        if (! empty($suite[$field]) && is_string($suite[$field]) && function_exists('luux_suite_grid_fix_text')) {
+            $suite[$field] = luux_suite_grid_fix_text($suite[$field]);
+        }
+    }
+
+    if (! empty($suite['link']['title']) && function_exists('luux_suite_grid_fix_text')) {
+        $suite['link']['title'] = luux_suite_grid_fix_text((string) $suite['link']['title']);
     }
 }
 unset($suite);
+
+if (function_exists('luux_suite_grid_fix_text')) {
+    foreach (['section_label', 'heading', 'filter_label'] as $field) {
+        if (! empty(${$field}) && is_string(${$field})) {
+            ${$field} = luux_suite_grid_fix_text(${$field});
+        }
+    }
+
+    if (is_array($categories)) {
+        foreach ($categories as &$category) {
+            if (is_array($category) && ! empty($category['name']) && is_string($category['name'])) {
+                $category['name'] = luux_suite_grid_fix_text($category['name']);
+            }
+        }
+        unset($category);
+    }
+}
 ?>
 
 <section<?php echo $section_id ? ' id="' . esc_attr($section_id) . '"' : ''; ?> class="suite-grid section-pad" data-suite-grid>
