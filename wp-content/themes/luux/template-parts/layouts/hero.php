@@ -72,6 +72,25 @@ $has_video  = ($media_type === 'video' && $video_id);
 $has_media  = $has_video || $image_id;
 $is_home    = is_front_page();
 
+if (function_exists('luux_hero_fix_text')) {
+    foreach (['heading', 'subheading'] as $luux_text_field) {
+        if (isset(${$luux_text_field}) && is_string(${$luux_text_field}) && ${$luux_text_field} !== '') {
+            ${$luux_text_field} = luux_hero_fix_text(${$luux_text_field});
+        }
+    }
+    if (is_array($ctas)) {
+        foreach ($ctas as &$luux_row) {
+            if (! is_array($luux_row)) {
+                continue;
+            }
+            if (! empty($luux_row['link']['title']) && is_string($luux_row['link']['title'])) {
+                $luux_row['link']['title'] = luux_hero_fix_text($luux_row['link']['title']);
+            }
+        }
+        unset($luux_row);
+    }
+}
+
 // Inner pages (Terms, etc.) match contact-hero: shorter, vertically centered title.
 if (! $is_home) :
     ?>

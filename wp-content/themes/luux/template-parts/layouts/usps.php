@@ -27,6 +27,27 @@ if (
 }
 
 $bg_class = $light_background ? 'bg-brand-white' : 'bg-brand-cream-light';
+
+if (function_exists('luux_usps_fix_text')) {
+    foreach (['label', 'heading'] as $luux_text_field) {
+        if (isset(${$luux_text_field}) && is_string(${$luux_text_field}) && ${$luux_text_field} !== '') {
+            ${$luux_text_field} = luux_usps_fix_text(${$luux_text_field});
+        }
+    }
+    if (is_array($items)) {
+        foreach ($items as &$luux_row) {
+            if (! is_array($luux_row)) {
+                continue;
+            }
+            foreach (['title', 'description'] as $luux_key) {
+                if (! empty($luux_row[$luux_key]) && is_string($luux_row[$luux_key])) {
+                    $luux_row[$luux_key] = luux_usps_fix_text($luux_row[$luux_key]);
+                }
+            }
+        }
+        unset($luux_row);
+    }
+}
 ?>
 
 <section<?php echo $section_id ? ' id="' . esc_attr($section_id) . '"' : ''; ?> class="<?php echo esc_attr($bg_class); ?> section-pad">

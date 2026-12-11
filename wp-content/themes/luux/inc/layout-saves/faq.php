@@ -6,6 +6,34 @@
 
 defined('ABSPATH') || exit;
 
+
+/**
+ * Turn stored unicode escapes in this layout's copy into the real character.
+ */
+function luux_faq_fix_text(mixed $value): string {
+    if (! is_string($value) || $value === '') {
+        return is_string($value) ? $value : '';
+    }
+
+    if (function_exists('luux_normalize_legal_typography')) {
+        return luux_normalize_legal_typography($value);
+    }
+
+    return str_replace(['\\u2192', 'u2192'], '→', $value);
+}
+
+/**
+ * Decode a known text field. Leave images, IDs, and other values unchanged.
+ */
+function luux_faq_fix_loaded(string $name, mixed $value): mixed {
+    $text_fields = ['heading', 'question', 'answer'];
+    if (! is_string($value) || $value === '' || ! in_array($name, $text_fields, true)) {
+        return $value;
+    }
+
+    return luux_faq_fix_text($value);
+}
+
 const LUUX_FAQ_STASH_META = '_luux_faq_stash';
 const LUUX_FAQ_LAYOUT     = 'faq';
 
@@ -126,13 +154,13 @@ function luux_acf_faq_normalize_items(array $items): array {
         $question = $item['field_luux_faq_question'] ?? $item['question'] ?? null;
 
         if ($question !== null && $question !== '') {
-            $mapped['question'] = (string) $question;
+            $mapped['question'] = luux_faq_fix_text((string) $question);
         }
 
         $answer = $item['field_luux_faq_answer'] ?? $item['answer'] ?? null;
 
         if ($answer !== null && $answer !== '') {
-            $mapped['answer'] = (string) $answer;
+            $mapped['answer'] = luux_faq_fix_text((string) $answer);
         }
 
         if ($mapped !== []) {
@@ -671,11 +699,11 @@ function luux_faq_items_from_meta(int $post_id, int $row_index): array {
             $mapped = [];
 
             if (! empty($item['question'])) {
-                $mapped['question'] = (string) $item['question'];
+                $mapped['question'] = luux_faq_fix_text((string) $item['question']);
             }
 
             if (! empty($item['answer'])) {
-                $mapped['answer'] = (string) $item['answer'];
+                $mapped['answer'] = luux_faq_fix_text((string) $item['answer']);
             }
 
             if ($mapped !== []) {
@@ -714,13 +742,13 @@ function luux_faq_items_from_meta(int $post_id, int $row_index): array {
         $question = luux_read_section_meta($post_id, $row_index, 'items_' . $i . '_question');
 
         if ($question !== null && $question !== '') {
-            $item['question'] = (string) $question;
+            $item['question'] = luux_faq_fix_text((string) $question);
         }
 
         $answer = luux_read_section_meta($post_id, $row_index, 'items_' . $i . '_answer');
 
         if ($answer !== null && $answer !== '') {
-            $item['answer'] = (string) $answer;
+            $item['answer'] = luux_faq_fix_text((string) $answer);
         }
 
         if ($item !== []) {
@@ -790,18 +818,18 @@ add_filter('acf/load_value', function ($value, $post_id, $field) {
         $direct = luux_read_section_meta((int) $post_id, $row_index, $name);
 
         if ($direct !== null && $direct !== '') {
-            return $direct;
+            return luux_faq_fix_loaded($name, $direct);
         }
     }
 
     if ($value !== null && $value !== false && $value !== '') {
-        return $value;
+        return luux_faq_fix_loaded($name, $value);
     }
 
     $stash = get_post_meta((int) $post_id, LUUX_FAQ_STASH_META, true);
 
     if (is_array($stash) && isset($stash[(string) $row_index][$name]) && $stash[(string) $row_index][$name] !== '') {
-        return $stash[(string) $row_index][$name];
+        return luux_faq_fix_loaded($name, $stash[(string) $row_index][$name]);
     }
 
     $direct = luux_read_section_meta((int) $post_id, $row_index, $name);
@@ -810,7 +838,7 @@ add_filter('acf/load_value', function ($value, $post_id, $field) {
         return $value;
     }
 
-    return $direct;
+    return luux_faq_fix_loaded($name, $direct);
 }, 26, 3);
 
 add_filter('rest_pre_insert_page', function ($prepared_post, WP_REST_Request $request) {

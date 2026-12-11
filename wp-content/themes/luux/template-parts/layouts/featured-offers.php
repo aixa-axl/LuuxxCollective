@@ -24,6 +24,30 @@ if (
         $offers = $from_meta;
     }
 }
+
+if (function_exists('luux_featured_offers_fix_text')) {
+    foreach (['label', 'heading', 'intro'] as $luux_text_field) {
+        if (isset(${$luux_text_field}) && is_string(${$luux_text_field}) && ${$luux_text_field} !== '') {
+            ${$luux_text_field} = luux_featured_offers_fix_text(${$luux_text_field});
+        }
+    }
+    if (is_array($offers)) {
+        foreach ($offers as &$luux_row) {
+            if (! is_array($luux_row)) {
+                continue;
+            }
+            foreach (['title', 'description', 'price'] as $luux_key) {
+                if (! empty($luux_row[$luux_key]) && is_string($luux_row[$luux_key])) {
+                    $luux_row[$luux_key] = luux_featured_offers_fix_text($luux_row[$luux_key]);
+                }
+            }
+            if (! empty($luux_row['link']['title']) && is_string($luux_row['link']['title'])) {
+                $luux_row['link']['title'] = luux_featured_offers_fix_text($luux_row['link']['title']);
+            }
+        }
+        unset($luux_row);
+    }
+}
 ?>
 
 <section class="section-pad">
@@ -47,7 +71,7 @@ if (
                 <?php foreach ($offers as $offer) : ?>
                     <?php
                     $price = (string) ($offer['price'] ?? '');
-                    $price = str_replace(['\\u00a3', 'u00a3'], '£', $price);
+                    $price = (function_exists('luux_featured_offers_fix_text') ? luux_featured_offers_fix_text($price) : ($price));
                     ?>
                     <article class="flex h-full flex-col gap-4 lg:gap-6">
                         <?php if (! empty($offer['image'])) : ?>
@@ -72,7 +96,7 @@ if (
                                 <?php endif; ?>
                                 <?php if (! empty($offer['link']['url'])) :
                                     $link_title = (string) ($offer['link']['title'] ?? '');
-                                    $link_title = str_replace(['\\u2192', 'u2192'], '→', $link_title);
+                                    $link_title = (function_exists('luux_featured_offers_fix_text') ? luux_featured_offers_fix_text($link_title) : ($link_title));
                                     if ($link_title === '') {
                                         $link_title = __('Discover This Offer →', 'luux');
                                     }

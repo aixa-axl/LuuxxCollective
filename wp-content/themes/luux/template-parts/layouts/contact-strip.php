@@ -30,6 +30,14 @@ if (
         $secondary_link = $secondary_from_meta;
     }
 }
+
+if (function_exists('luux_contact_strip_fix_text')) {
+    foreach (['caption', 'text'] as $luux_text_field) {
+        if (isset(${$luux_text_field}) && is_string(${$luux_text_field}) && ${$luux_text_field} !== '') {
+            ${$luux_text_field} = luux_contact_strip_fix_text(${$luux_text_field});
+        }
+    }
+}
 ?>
 
 <section class="bg-brand-navy p-10 lg:section-pad">
@@ -48,7 +56,7 @@ if (
                 <?php if (! empty($primary_link['url'])) :
                     $primary_scheme = wp_parse_url($primary_link['url'], PHP_URL_SCHEME);
                     $primary_new_tab = ! empty($primary_link['target']) && ! in_array($primary_scheme, ['tel', 'mailto'], true);
-                    $primary_title = str_replace(['\\u2192', 'u2192'], '→', (string) ($primary_link['title'] ?? ''));
+                    $primary_title = (function_exists('luux_contact_strip_fix_text') ? luux_contact_strip_fix_text((string) ($primary_link['title'] ?? '')) : ((string) ($primary_link['title'] ?? '')));
                     ?>
                     <a class="btn btn-filled btn-block whitespace-nowrap"
                        href="<?php echo esc_url($primary_link['url']); ?>"
@@ -59,7 +67,7 @@ if (
                 <?php if (! empty($secondary_link['url'])) :
                     $secondary_scheme = wp_parse_url($secondary_link['url'], PHP_URL_SCHEME);
                     $secondary_new_tab = ! empty($secondary_link['target']) && ! in_array($secondary_scheme, ['tel', 'mailto'], true);
-                    $secondary_title = str_replace(['\\u2192', 'u2192'], '→', (string) ($secondary_link['title'] ?? ''));
+                    $secondary_title = (function_exists('luux_contact_strip_fix_text') ? luux_contact_strip_fix_text((string) ($secondary_link['title'] ?? '')) : ((string) ($secondary_link['title'] ?? '')));
                     ?>
                     <a class="btn btn-outline btn-block whitespace-nowrap"
                        href="<?php echo esc_url($secondary_link['url']); ?>"

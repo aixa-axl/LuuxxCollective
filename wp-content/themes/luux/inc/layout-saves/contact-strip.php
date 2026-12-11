@@ -5,6 +5,34 @@
 
 defined('ABSPATH') || exit;
 
+
+/**
+ * Turn stored unicode escapes in this layout's copy into the real character.
+ */
+function luux_contact_strip_fix_text(mixed $value): string {
+    if (! is_string($value) || $value === '') {
+        return is_string($value) ? $value : '';
+    }
+
+    if (function_exists('luux_normalize_legal_typography')) {
+        return luux_normalize_legal_typography($value);
+    }
+
+    return str_replace(['\\u2192', 'u2192'], '→', $value);
+}
+
+/**
+ * Decode a known text field. Leave images, IDs, and other values unchanged.
+ */
+function luux_contact_strip_fix_loaded(string $name, mixed $value): mixed {
+    $text_fields = ['caption', 'text'];
+    if (! is_string($value) || $value === '' || ! in_array($name, $text_fields, true)) {
+        return $value;
+    }
+
+    return luux_contact_strip_fix_text($value);
+}
+
 const LUUX_CONTACT_STRIP_STASH_META = '_luux_contact_strip_stash';
 const LUUX_CONTACT_STRIP_LAYOUT     = 'contact_strip';
 
@@ -126,7 +154,7 @@ function luux_acf_contact_strip_normalize_link(mixed $value): ?array {
     }
 
     $title = isset($value['title']) ? (string) $value['title'] : '';
-    $title = str_replace(['\\u2192', 'u2192'], '→', $title);
+    $title = luux_contact_strip_fix_text($title);
 
     return [
         'url'    => (string) $value['url'],
@@ -694,7 +722,7 @@ add_filter('acf/load_value', function ($value, $post_id, $field) {
             return $link;
         }
     } elseif ($direct !== null && $direct !== '') {
-        return $direct;
+        return luux_contact_strip_fix_loaded($name, $direct);
     }
 
     $stash = get_post_meta((int) $post_id, LUUX_CONTACT_STRIP_STASH_META, true);
@@ -703,7 +731,7 @@ add_filter('acf/load_value', function ($value, $post_id, $field) {
         $stash_key = (string) $row_index;
 
         if (($name === 'text' || $name === 'caption') && isset($stash[$stash_key][$name]) && $stash[$stash_key][$name] !== '') {
-            return $stash[$stash_key][$name];
+            return luux_contact_strip_fix_loaded($name, $stash[$stash_key][$name]);
         }
 
         $json_key = $name . '_json';

@@ -36,7 +36,15 @@ if (
 }
 
 if (is_array($primary) && ! empty($primary['title'])) {
-    $primary['title'] = str_replace(['\\u2192', 'u2192'], '→', (string) $primary['title']);
+    $primary['title'] = (function_exists('luux_planning_cta_fix_text') ? luux_planning_cta_fix_text((string) $primary['title']) : ((string) $primary['title']));
+}
+
+if (function_exists('luux_planning_cta_fix_text')) {
+    foreach (['heading', 'text'] as $luux_text_field) {
+        if (isset(${$luux_text_field}) && is_string(${$luux_text_field}) && ${$luux_text_field} !== '') {
+            ${$luux_text_field} = luux_planning_cta_fix_text(${$luux_text_field});
+        }
+    }
 }
 ?>
 
@@ -71,7 +79,7 @@ if (is_array($primary) && ! empty($primary['title'])) {
                     $item = $link['link'];
 
                     if (! empty($item['title'])) {
-                        $item['title'] = str_replace(['\\u2192', 'u2192'], '→', (string) $item['title']);
+                        $item['title'] = (function_exists('luux_planning_cta_fix_text') ? luux_planning_cta_fix_text((string) $item['title']) : ((string) $item['title']));
                     }
                     ?>
                     <a class="planning-cta__link"

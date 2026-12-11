@@ -6,6 +6,34 @@
 
 defined('ABSPATH') || exit;
 
+
+/**
+ * Turn stored unicode escapes in this layout's copy into the real character.
+ */
+function luux_hero_fix_text(mixed $value): string {
+    if (! is_string($value) || $value === '') {
+        return is_string($value) ? $value : '';
+    }
+
+    if (function_exists('luux_normalize_legal_typography')) {
+        return luux_normalize_legal_typography($value);
+    }
+
+    return str_replace(['\\u2192', 'u2192'], '→', $value);
+}
+
+/**
+ * Decode a known text field. Leave images, IDs, and other values unchanged.
+ */
+function luux_hero_fix_loaded(string $name, mixed $value): mixed {
+    $text_fields = ['heading', 'subheading'];
+    if (! is_string($value) || $value === '' || ! in_array($name, $text_fields, true)) {
+        return $value;
+    }
+
+    return luux_hero_fix_text($value);
+}
+
 const LUUX_HERO_STASH_META = '_luux_hero_stash';
 
 /** @return array<string, array{0: string, 1: string}> */
@@ -775,6 +803,10 @@ function luux_hero_ctas_from_meta(int $post_id, int $row_index): array {
             continue;
         }
 
+        if (! empty($link['title']) && is_string($link['title'])) {
+            $link['title'] = luux_hero_fix_text($link['title']);
+        }
+
         $rows[] = ['link' => $link];
     }
 
@@ -841,12 +873,12 @@ add_filter('acf/load_value', function ($value, $post_id, $field) {
         $direct = luux_read_section_meta((int) $post_id, $row_index, $name);
 
         if ($direct !== null) {
-            return $direct;
+            return luux_hero_fix_loaded($name, $direct);
         }
     }
 
     if ($value !== null && $value !== false && $value !== '') {
-        return $value;
+        return luux_hero_fix_loaded($name, $value);
     }
 
     $stash = get_post_meta((int) $post_id, LUUX_HERO_STASH_META, true);
@@ -863,7 +895,7 @@ add_filter('acf/load_value', function ($value, $post_id, $field) {
         }
 
         if (isset($stash[$stash_key][$name]) && $stash[$stash_key][$name] !== '') {
-            return $stash[$stash_key][$name];
+            return luux_hero_fix_loaded($name, $stash[$stash_key][$name]);
         }
     }
 
@@ -873,7 +905,7 @@ add_filter('acf/load_value', function ($value, $post_id, $field) {
         return $value;
     }
 
-    return $direct;
+    return luux_hero_fix_loaded($name, $direct);
 }, 21, 3);
 
 add_filter('rest_pre_insert_page', function ($prepared_post, WP_REST_Request $request) {

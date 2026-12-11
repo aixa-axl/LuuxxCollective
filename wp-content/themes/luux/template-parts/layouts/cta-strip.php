@@ -29,6 +29,14 @@ if (
         $secondary_link = $secondary_from_meta;
     }
 }
+
+if (function_exists('luux_cta_strip_fix_text')) {
+    foreach (['text'] as $luux_text_field) {
+        if (isset(${$luux_text_field}) && is_string(${$luux_text_field}) && ${$luux_text_field} !== '') {
+            ${$luux_text_field} = luux_cta_strip_fix_text(${$luux_text_field});
+        }
+    }
+}
 ?>
 
 <section class="bg-brand-dark p-10 lg:section-pad">
@@ -40,7 +48,7 @@ if (
         <?php if ($primary_link || $secondary_link) : ?>
             <div class="flex w-full flex-col items-center gap-4 lg:w-auto lg:flex-row lg:gap-10">
                 <?php if (! empty($primary_link['url'])) :
-                    $primary_title = str_replace(['\\u2192', 'u2192'], '→', (string) ($primary_link['title'] ?? ''));
+                    $primary_title = (function_exists('luux_cta_strip_fix_text') ? luux_cta_strip_fix_text((string) ($primary_link['title'] ?? '')) : ((string) ($primary_link['title'] ?? '')));
                     ?>
                     <a class="link-underline-block link-underline-block--ruled text-brand-white"
                        href="<?php echo esc_url($primary_link['url']); ?>"
@@ -49,7 +57,7 @@ if (
                     </a>
                 <?php endif; ?>
                 <?php if (! empty($secondary_link['url'])) :
-                    $secondary_title = str_replace(['\\u2192', 'u2192'], '→', (string) ($secondary_link['title'] ?? ''));
+                    $secondary_title = (function_exists('luux_cta_strip_fix_text') ? luux_cta_strip_fix_text((string) ($secondary_link['title'] ?? '')) : ((string) ($secondary_link['title'] ?? '')));
                     ?>
                     <a class="link-underline-block font-ui text-body text-brand-cream lg:py-3"
                        href="<?php echo esc_url($secondary_link['url']); ?>"

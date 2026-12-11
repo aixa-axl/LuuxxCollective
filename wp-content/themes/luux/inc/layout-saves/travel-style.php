@@ -7,6 +7,34 @@
 
 defined('ABSPATH') || exit;
 
+
+/**
+ * Turn stored unicode escapes in this layout's copy into the real character.
+ */
+function luux_travel_style_fix_text(mixed $value): string {
+    if (! is_string($value) || $value === '') {
+        return is_string($value) ? $value : '';
+    }
+
+    if (function_exists('luux_normalize_legal_typography')) {
+        return luux_normalize_legal_typography($value);
+    }
+
+    return str_replace(['\\u2192', 'u2192'], '→', $value);
+}
+
+/**
+ * Decode a known text field. Leave images, IDs, and other values unchanged.
+ */
+function luux_travel_style_fix_loaded(string $name, mixed $value): mixed {
+    $text_fields = ['section_label', 'heading', 'footer_heading', 'title'];
+    if (! is_string($value) || $value === '' || ! in_array($name, $text_fields, true)) {
+        return $value;
+    }
+
+    return luux_travel_style_fix_text($value);
+}
+
 const LUUX_TRAVEL_STYLE_STASH_META = '_luux_travel_style_stash';
 const LUUX_TRAVEL_STYLE_LAYOUT     = 'travel_style';
 
@@ -143,7 +171,7 @@ function luux_acf_travel_style_normalize_link(mixed $value): ?array {
     }
 
     $title = isset($value['title']) ? (string) $value['title'] : '';
-    $title = str_replace(['\\u2192', 'u2192'], '→', $title);
+    $title = luux_travel_style_fix_text($title);
 
     return [
         'url'    => (string) $value['url'],
@@ -783,7 +811,7 @@ function luux_travel_style_categories_from_meta(int $post_id, int $row_index): a
             $title = $item['title'] ?? $item['field_luux_travel_style_title'] ?? null;
 
             if ($title !== null && $title !== '') {
-                $mapped['title'] = (string) $title;
+                $mapped['title'] = luux_travel_style_fix_text((string) $title);
             }
 
             if ($mapped !== []) {
@@ -828,7 +856,7 @@ function luux_travel_style_categories_from_meta(int $post_id, int $row_index): a
         $title = luux_read_section_meta($post_id, $row_index, 'categories_' . $i . '_title');
 
         if ($title !== null && $title !== '') {
-            $item['title'] = (string) $title;
+            $item['title'] = luux_travel_style_fix_text((string) $title);
         }
 
         if ($item !== []) {
@@ -911,23 +939,23 @@ add_filter('acf/load_value', function ($value, $post_id, $field) {
         $direct = luux_read_section_meta((int) $post_id, $row_index, $name);
 
         if ($direct !== null && $direct !== '') {
-            return $direct;
+            return luux_travel_style_fix_loaded($name, $direct);
         }
     }
 
     if ($value !== null && $value !== false && $value !== '') {
-        return $value;
+        return luux_travel_style_fix_loaded($name, $value);
     }
 
     $stash = get_post_meta((int) $post_id, LUUX_TRAVEL_STYLE_STASH_META, true);
 
     if (is_array($stash) && isset($stash[(string) $row_index][$name]) && $stash[(string) $row_index][$name] !== '') {
-        return $stash[(string) $row_index][$name];
+        return luux_travel_style_fix_loaded($name, $stash[(string) $row_index][$name]);
     }
 
     $direct = luux_read_section_meta((int) $post_id, $row_index, $name);
 
-    return ($direct !== null && $direct !== '') ? $direct : $value;
+    return ($direct !== null && $direct !== '') ? luux_travel_style_fix_loaded($name, $direct) : $value;
 }, 24, 3);
 
 add_filter('rest_pre_insert_page', function ($prepared_post, WP_REST_Request $request) {

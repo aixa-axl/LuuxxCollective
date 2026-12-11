@@ -23,6 +23,27 @@ if (
         $destinations = $from_meta;
     }
 }
+
+if (function_exists('luux_destinations_fix_text')) {
+    foreach (['label', 'heading'] as $luux_text_field) {
+        if (isset(${$luux_text_field}) && is_string(${$luux_text_field}) && ${$luux_text_field} !== '') {
+            ${$luux_text_field} = luux_destinations_fix_text(${$luux_text_field});
+        }
+    }
+    if (is_array($destinations)) {
+        foreach ($destinations as &$luux_row) {
+            if (! is_array($luux_row)) {
+                continue;
+            }
+            foreach (['title'] as $luux_key) {
+                if (! empty($luux_row[$luux_key]) && is_string($luux_row[$luux_key])) {
+                    $luux_row[$luux_key] = luux_destinations_fix_text($luux_row[$luux_key]);
+                }
+            }
+        }
+        unset($luux_row);
+    }
+}
 ?>
 
 <section class="section-pad">

@@ -27,6 +27,27 @@ if (
 if (! $items) {
     return;
 }
+
+if (function_exists('luux_faq_fix_text')) {
+    foreach (['heading'] as $luux_text_field) {
+        if (isset(${$luux_text_field}) && is_string(${$luux_text_field}) && ${$luux_text_field} !== '') {
+            ${$luux_text_field} = luux_faq_fix_text(${$luux_text_field});
+        }
+    }
+    if (is_array($items)) {
+        foreach ($items as &$luux_row) {
+            if (! is_array($luux_row)) {
+                continue;
+            }
+            foreach (['question', 'answer'] as $luux_key) {
+                if (! empty($luux_row[$luux_key]) && is_string($luux_row[$luux_key])) {
+                    $luux_row[$luux_key] = luux_faq_fix_text($luux_row[$luux_key]);
+                }
+            }
+        }
+        unset($luux_row);
+    }
+}
 ?>
 
 <section<?php echo $section_id ? ' id="' . esc_attr($section_id) . '"' : ''; ?> class="faq section-pad" data-faq>

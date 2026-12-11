@@ -7,6 +7,22 @@
 $nav_links        = get_sub_field('nav_links');
 $enquire_link     = get_sub_field('enquire_link');
 $specialist_link  = get_sub_field('specialist_link');
+
+if (function_exists('luux_normalize_legal_typography')) {
+    if (is_array($nav_links)) {
+        foreach ($nav_links as &$luux_row) {
+            if (is_array($luux_row) && ! empty($luux_row['link']['title']) && is_string($luux_row['link']['title'])) {
+                $luux_row['link']['title'] = luux_normalize_legal_typography($luux_row['link']['title']);
+            }
+        }
+        unset($luux_row);
+    }
+    foreach (['enquire_link', 'specialist_link'] as $luux_text_field) {
+        if (isset(${$luux_text_field}['title']) && is_string(${$luux_text_field}['title']) && ${$luux_text_field}['title'] !== '') {
+            ${$luux_text_field}['title'] = luux_normalize_legal_typography(${$luux_text_field}['title']);
+        }
+    }
+}
 ?>
 
 <nav class="sticky-nav" data-sticky-nav aria-label="<?php esc_attr_e('Page sections', 'luux'); ?>">

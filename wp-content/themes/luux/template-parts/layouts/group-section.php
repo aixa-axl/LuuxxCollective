@@ -28,6 +28,14 @@ if (
 }
 
 $has_heading = $heading_logo || $heading;
+
+if (function_exists('luux_group_section_fix_text')) {
+    foreach (['heading', 'heading_lead', 'heading_trail', 'text'] as $luux_text_field) {
+        if (isset(${$luux_text_field}) && is_string(${$luux_text_field}) && ${$luux_text_field} !== '') {
+            ${$luux_text_field} = luux_group_section_fix_text(${$luux_text_field});
+        }
+    }
+}
 ?>
 
 <section class="bg-brand-dark py-10 lg:section-pad">

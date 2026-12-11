@@ -7,6 +7,34 @@
 
 defined('ABSPATH') || exit;
 
+
+/**
+ * Turn stored unicode escapes in this layout's copy into the real character.
+ */
+function luux_reviews_fix_text(mixed $value): string {
+    if (! is_string($value) || $value === '') {
+        return is_string($value) ? $value : '';
+    }
+
+    if (function_exists('luux_normalize_legal_typography')) {
+        return luux_normalize_legal_typography($value);
+    }
+
+    return str_replace(['\\u2192', 'u2192'], '→', $value);
+}
+
+/**
+ * Decode a known text field. Leave images, IDs, and other values unchanged.
+ */
+function luux_reviews_fix_loaded(string $name, mixed $value): mixed {
+    $text_fields = ['heading', 'quote', 'name', 'date'];
+    if (! is_string($value) || $value === '' || ! in_array($name, $text_fields, true)) {
+        return $value;
+    }
+
+    return luux_reviews_fix_text($value);
+}
+
 const LUUX_REVIEWS_STASH_META = '_luux_reviews_stash';
 const LUUX_REVIEWS_LAYOUT     = 'reviews';
 
@@ -126,7 +154,7 @@ function luux_acf_reviews_normalize_link(mixed $value): ?array {
     }
 
     $title = isset($value['title']) ? (string) $value['title'] : '';
-    $title = str_replace(['\\u2192', 'u2192'], '→', $title);
+    $title = luux_reviews_fix_text($title);
 
     return [
         'url'    => (string) $value['url'],
@@ -805,7 +833,7 @@ function luux_reviews_testimonials_from_meta(int $post_id, int $row_index): arra
                 $value = $item[$name] ?? $item['field_luux_reviews_' . $name] ?? null;
 
                 if ($value !== null && $value !== '') {
-                    $mapped[$name] = (string) $value;
+                    $mapped[$name] = luux_reviews_fix_text((string) $value);
                 }
             }
 
@@ -852,7 +880,7 @@ function luux_reviews_testimonials_from_meta(int $post_id, int $row_index): arra
             $value = luux_read_section_meta($post_id, $row_index, 'testimonials_' . $i . '_' . $name);
 
             if ($value !== null && $value !== '') {
-                $item[$name] = (string) $value;
+                $item[$name] = luux_reviews_fix_text((string) $value);
             }
         }
 
@@ -943,23 +971,23 @@ add_filter('acf/load_value', function ($value, $post_id, $field) {
         $direct = luux_read_section_meta((int) $post_id, $row_index, $name);
 
         if ($direct !== null && $direct !== '') {
-            return $direct;
+            return luux_reviews_fix_loaded($name, $direct);
         }
     }
 
     if ($value !== null && $value !== false && $value !== '') {
-        return $value;
+        return luux_reviews_fix_loaded($name, $value);
     }
 
     $stash = get_post_meta((int) $post_id, LUUX_REVIEWS_STASH_META, true);
 
     if (is_array($stash) && isset($stash[(string) $row_index][$name]) && $stash[(string) $row_index][$name] !== '') {
-        return $stash[(string) $row_index][$name];
+        return luux_reviews_fix_loaded($name, $stash[(string) $row_index][$name]);
     }
 
     $direct = luux_read_section_meta((int) $post_id, $row_index, $name);
 
-    return ($direct !== null && $direct !== '') ? $direct : $value;
+    return ($direct !== null && $direct !== '') ? luux_reviews_fix_loaded($name, $direct) : $value;
 }, 26, 3);
 
 add_filter('rest_pre_insert_page', function ($prepared_post, WP_REST_Request $request) {

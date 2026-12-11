@@ -6,6 +6,34 @@
 
 defined('ABSPATH') || exit;
 
+
+/**
+ * Turn stored unicode escapes in this layout's copy into the real character.
+ */
+function luux_contact_hero_fix_text(mixed $value): string {
+    if (! is_string($value) || $value === '') {
+        return is_string($value) ? $value : '';
+    }
+
+    if (function_exists('luux_normalize_legal_typography')) {
+        return luux_normalize_legal_typography($value);
+    }
+
+    return str_replace(['\\u2192', 'u2192'], '→', $value);
+}
+
+/**
+ * Decode a known text field. Leave images, IDs, and other values unchanged.
+ */
+function luux_contact_hero_fix_loaded(string $name, mixed $value): mixed {
+    $text_fields = ['heading'];
+    if (! is_string($value) || $value === '' || ! in_array($name, $text_fields, true)) {
+        return $value;
+    }
+
+    return luux_contact_hero_fix_text($value);
+}
+
 const LUUX_CONTACT_HERO_STASH_META = '_luux_contact_hero_stash';
 const LUUX_CONTACT_HERO_LAYOUT     = 'contact_hero';
 
@@ -640,12 +668,12 @@ add_filter('acf/load_value', function ($value, $post_id, $field) {
                 return (int) $direct;
             }
 
-            return $direct;
+            return luux_contact_hero_fix_loaded($name, $direct);
         }
     }
 
     if ($value !== null && $value !== false && $value !== '') {
-        return $value;
+        return luux_contact_hero_fix_loaded($name, $value);
     }
 
     $stash = get_post_meta((int) $post_id, LUUX_CONTACT_HERO_STASH_META, true);
@@ -657,7 +685,7 @@ add_filter('acf/load_value', function ($value, $post_id, $field) {
             return (int) $stashed;
         }
 
-        return $stashed;
+        return luux_contact_hero_fix_loaded($name, $stashed);
     }
 
     $direct = luux_read_section_meta((int) $post_id, $row_index, $name);
@@ -670,7 +698,7 @@ add_filter('acf/load_value', function ($value, $post_id, $field) {
         return (int) $direct;
     }
 
-    return $direct;
+    return luux_contact_hero_fix_loaded($name, $direct);
 }, 26, 3);
 
 add_filter('rest_pre_insert_page', function ($prepared_post, WP_REST_Request $request) {

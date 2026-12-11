@@ -59,6 +59,27 @@ foreach ([$image_top_left, $image_top, $image_bottom_left, $image_bottom] as $ca
         $carousel_slides[] = ['type' => 'image', 'id' => $carousel_image];
     }
 }
+
+if (function_exists('luux_dining_fix_text')) {
+    foreach (['section_label', 'heading', 'text'] as $luux_text_field) {
+        if (isset(${$luux_text_field}) && is_string(${$luux_text_field}) && ${$luux_text_field} !== '') {
+            ${$luux_text_field} = luux_dining_fix_text(${$luux_text_field});
+        }
+    }
+    if (is_array($highlights)) {
+        foreach ($highlights as &$luux_row) {
+            if (! is_array($luux_row)) {
+                continue;
+            }
+            foreach (['text'] as $luux_key) {
+                if (! empty($luux_row[$luux_key]) && is_string($luux_row[$luux_key])) {
+                    $luux_row[$luux_key] = luux_dining_fix_text($luux_row[$luux_key]);
+                }
+            }
+        }
+        unset($luux_row);
+    }
+}
 ?>
 
 <section<?php echo $section_id ? ' id="' . esc_attr($section_id) . '"' : ''; ?> class="dining section-pad bg-brand-cream-light">

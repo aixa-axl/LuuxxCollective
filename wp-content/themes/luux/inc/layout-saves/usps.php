@@ -6,6 +6,34 @@
 
 defined('ABSPATH') || exit;
 
+
+/**
+ * Turn stored unicode escapes in this layout's copy into the real character.
+ */
+function luux_usps_fix_text(mixed $value): string {
+    if (! is_string($value) || $value === '') {
+        return is_string($value) ? $value : '';
+    }
+
+    if (function_exists('luux_normalize_legal_typography')) {
+        return luux_normalize_legal_typography($value);
+    }
+
+    return str_replace(['\\u2192', 'u2192'], '→', $value);
+}
+
+/**
+ * Decode a known text field. Leave images, IDs, and other values unchanged.
+ */
+function luux_usps_fix_loaded(string $name, mixed $value): mixed {
+    $text_fields = ['section_label', 'heading', 'title', 'description'];
+    if (! is_string($value) || $value === '' || ! in_array($name, $text_fields, true)) {
+        return $value;
+    }
+
+    return luux_usps_fix_text($value);
+}
+
 const LUUX_USPS_STASH_META = '_luux_usps_stash';
 const LUUX_USPS_LAYOUT     = 'usps';
 
@@ -727,7 +755,7 @@ function luux_usps_items_from_meta(int $post_id, int $row_index): array {
                 $value = $item[$name] ?? $item['field_luux_usps_' . $name] ?? null;
 
                 if ($value !== null && $value !== '') {
-                    $mapped[$name] = (string) $value;
+                    $mapped[$name] = luux_usps_fix_text((string) $value);
                 }
             }
 
@@ -773,13 +801,13 @@ function luux_usps_items_from_meta(int $post_id, int $row_index): array {
         $title = luux_read_section_meta($post_id, $row_index, 'items_' . $i . '_title');
 
         if ($title !== null && $title !== '') {
-            $item['title'] = (string) $title;
+            $item['title'] = luux_usps_fix_text((string) $title);
         }
 
         $description = luux_read_section_meta($post_id, $row_index, 'items_' . $i . '_description');
 
         if ($description !== null && $description !== '') {
-            $item['description'] = (string) $description;
+            $item['description'] = luux_usps_fix_text((string) $description);
         }
 
         if ($item !== []) {
@@ -849,7 +877,7 @@ add_filter('acf/load_value', function ($value, $post_id, $field) {
         $direct = luux_read_section_meta((int) $post_id, $row_index, $name);
 
         if ($direct !== null && $direct !== '') {
-            return $name === 'light_background' ? (bool) $direct : $direct;
+            return $name === 'light_background' ? (bool) $direct : luux_usps_fix_loaded($name, $direct);
         }
 
         if ($name === 'light_background' && $direct !== null) {
@@ -858,7 +886,7 @@ add_filter('acf/load_value', function ($value, $post_id, $field) {
     }
 
     if ($value !== null && $value !== false && $value !== '') {
-        return $value;
+        return luux_usps_fix_loaded($name, $value);
     }
 
     $stash = get_post_meta((int) $post_id, LUUX_USPS_STASH_META, true);
@@ -866,7 +894,7 @@ add_filter('acf/load_value', function ($value, $post_id, $field) {
     if (is_array($stash) && isset($stash[(string) $row_index][$name]) && $stash[(string) $row_index][$name] !== '') {
         $stashed = $stash[(string) $row_index][$name];
 
-        return $name === 'light_background' ? (bool) $stashed : $stashed;
+        return $name === 'light_background' ? (bool) $stashed : luux_usps_fix_loaded($name, $stashed);
     }
 
     $direct = luux_read_section_meta((int) $post_id, $row_index, $name);
@@ -875,7 +903,7 @@ add_filter('acf/load_value', function ($value, $post_id, $field) {
         return $value;
     }
 
-    return $name === 'light_background' ? (bool) $direct : $direct;
+    return $name === 'light_background' ? (bool) $direct : luux_usps_fix_loaded($name, $direct);
 }, 26, 3);
 
 add_filter('rest_pre_insert_page', function ($prepared_post, WP_REST_Request $request) {

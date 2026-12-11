@@ -6,6 +6,34 @@
 
 defined('ABSPATH') || exit;
 
+
+/**
+ * Turn stored unicode escapes in this layout's copy into the real character.
+ */
+function luux_video_tours_fix_text(mixed $value): string {
+    if (! is_string($value) || $value === '') {
+        return is_string($value) ? $value : '';
+    }
+
+    if (function_exists('luux_normalize_legal_typography')) {
+        return luux_normalize_legal_typography($value);
+    }
+
+    return str_replace(['\\u2192', 'u2192'], '→', $value);
+}
+
+/**
+ * Decode a known text field. Leave images, IDs, and other values unchanged.
+ */
+function luux_video_tours_fix_loaded(string $name, mixed $value): mixed {
+    $text_fields = ['heading', 'text'];
+    if (! is_string($value) || $value === '' || ! in_array($name, $text_fields, true)) {
+        return $value;
+    }
+
+    return luux_video_tours_fix_text($value);
+}
+
 const LUUX_VIDEO_TOURS_STASH_META = '_luux_video_tours_stash';
 const LUUX_VIDEO_TOURS_LAYOUT     = 'video_tours';
 
@@ -710,7 +738,7 @@ function luux_video_tours_sub_field(string $name) {
     $value = get_sub_field($name);
 
     if ($value !== null && $value !== false && $value !== '') {
-        return $value;
+        return luux_video_tours_fix_loaded($name, $value);
     }
 
     $post_id = get_the_ID();
@@ -731,7 +759,7 @@ function luux_video_tours_sub_field(string $name) {
         return $value;
     }
 
-    return $direct;
+    return luux_video_tours_fix_loaded($name, $direct);
 }
 
 add_filter('acf/pre_update_metadata', function ($check, $post_id, $name, $value, $hidden) {
@@ -800,12 +828,12 @@ add_filter('acf/load_value', function ($value, $post_id, $field) {
                 return (int) $direct;
             }
 
-            return $direct;
+            return luux_video_tours_fix_loaded($name, $direct);
         }
     }
 
     if ($value !== null && $value !== false && $value !== '') {
-        return $value;
+        return luux_video_tours_fix_loaded($name, $value);
     }
 
     $stash = get_post_meta((int) $post_id, LUUX_VIDEO_TOURS_STASH_META, true);
@@ -828,7 +856,7 @@ add_filter('acf/load_value', function ($value, $post_id, $field) {
                 return (int) $stashed;
             }
 
-            return $stashed;
+            return luux_video_tours_fix_loaded($name, $stashed);
         }
     }
 
@@ -842,7 +870,7 @@ add_filter('acf/load_value', function ($value, $post_id, $field) {
         return (int) $direct;
     }
 
-    return $direct;
+    return luux_video_tours_fix_loaded($name, $direct);
 }, 26, 3);
 
 add_filter('rest_pre_insert_page', function ($prepared_post, WP_REST_Request $request) {

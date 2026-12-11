@@ -25,7 +25,15 @@ if (
 }
 
 if (is_array($cta) && ! empty($cta['title'])) {
-    $cta['title'] = str_replace(['\\u2192', 'u2192'], '→', (string) $cta['title']);
+    $cta['title'] = (function_exists('luux_careers_teaser_fix_text') ? luux_careers_teaser_fix_text((string) $cta['title']) : ((string) $cta['title']));
+}
+
+if (function_exists('luux_careers_teaser_fix_text')) {
+    foreach (['heading', 'text'] as $luux_text_field) {
+        if (isset(${$luux_text_field}) && is_string(${$luux_text_field}) && ${$luux_text_field} !== '') {
+            ${$luux_text_field} = luux_careers_teaser_fix_text(${$luux_text_field});
+        }
+    }
 }
 ?>
 

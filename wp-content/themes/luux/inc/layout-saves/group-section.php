@@ -6,6 +6,34 @@
 
 defined('ABSPATH') || exit;
 
+
+/**
+ * Turn stored unicode escapes in this layout's copy into the real character.
+ */
+function luux_group_section_fix_text(mixed $value): string {
+    if (! is_string($value) || $value === '') {
+        return is_string($value) ? $value : '';
+    }
+
+    if (function_exists('luux_normalize_legal_typography')) {
+        return luux_normalize_legal_typography($value);
+    }
+
+    return str_replace(['\\u2192', 'u2192'], '→', $value);
+}
+
+/**
+ * Decode a known text field. Leave images, IDs, and other values unchanged.
+ */
+function luux_group_section_fix_loaded(string $name, mixed $value): mixed {
+    $text_fields = ['heading', 'heading_lead', 'heading_trail', 'text'];
+    if (! is_string($value) || $value === '' || ! in_array($name, $text_fields, true)) {
+        return $value;
+    }
+
+    return luux_group_section_fix_text($value);
+}
+
 const LUUX_GROUP_SECTION_STASH_META = '_luux_group_section_stash';
 const LUUX_GROUP_SECTION_LAYOUT     = 'group_section';
 
@@ -818,12 +846,12 @@ add_filter('acf/load_value', function ($value, $post_id, $field) {
         $direct = luux_read_section_meta((int) $post_id, $row_index, $name);
 
         if ($direct !== null && $direct !== '') {
-            return $name === 'heading_logo' ? (int) $direct : $direct;
+            return $name === 'heading_logo' ? (int) $direct : luux_group_section_fix_loaded($name, $direct);
         }
     }
 
     if ($value !== null && $value !== false && $value !== '') {
-        return $value;
+        return luux_group_section_fix_loaded($name, $value);
     }
 
     $stash = get_post_meta((int) $post_id, LUUX_GROUP_SECTION_STASH_META, true);
@@ -831,7 +859,7 @@ add_filter('acf/load_value', function ($value, $post_id, $field) {
     if (is_array($stash) && isset($stash[(string) $row_index][$name]) && $stash[(string) $row_index][$name] !== '') {
         $stashed = $stash[(string) $row_index][$name];
 
-        return $name === 'heading_logo' ? (int) $stashed : $stashed;
+        return $name === 'heading_logo' ? (int) $stashed : luux_group_section_fix_loaded($name, $stashed);
     }
 
     $direct = luux_read_section_meta((int) $post_id, $row_index, $name);
@@ -840,7 +868,7 @@ add_filter('acf/load_value', function ($value, $post_id, $field) {
         return $value;
     }
 
-    return $name === 'heading_logo' ? (int) $direct : $direct;
+    return $name === 'heading_logo' ? (int) $direct : luux_group_section_fix_loaded($name, $direct);
 }, 26, 3);
 
 add_filter('rest_pre_insert_page', function ($prepared_post, WP_REST_Request $request) {

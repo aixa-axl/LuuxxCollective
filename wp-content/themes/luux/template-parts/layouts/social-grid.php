@@ -29,8 +29,12 @@ $profile_url = luux_instagram_profile_url();
         <?php if ($posts) : ?>
             <div class="social-grid__grid">
                 <?php foreach ($posts as $post) :
-                    $alt = $post['caption'] !== ''
-                        ? wp_trim_words($post['caption'], 12, '…')
+                    $caption = $post['caption'];
+                    if (is_string($caption) && $caption !== '' && function_exists('luux_normalize_legal_typography')) {
+                        $caption = luux_normalize_legal_typography($caption);
+                    }
+                    $alt = $caption !== ''
+                        ? wp_trim_words($caption, 12, '…')
                         : sprintf(
                             /* translators: %s: Instagram username */
                             __('Instagram post by %s', 'luux'),

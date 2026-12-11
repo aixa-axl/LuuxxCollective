@@ -6,6 +6,34 @@
 
 defined('ABSPATH') || exit;
 
+
+/**
+ * Turn stored unicode escapes in this layout's copy into the real character.
+ */
+function luux_dining_fix_text(mixed $value): string {
+    if (! is_string($value) || $value === '') {
+        return is_string($value) ? $value : '';
+    }
+
+    if (function_exists('luux_normalize_legal_typography')) {
+        return luux_normalize_legal_typography($value);
+    }
+
+    return str_replace(['\\u2192', 'u2192'], '→', $value);
+}
+
+/**
+ * Decode a known text field. Leave images, IDs, and other values unchanged.
+ */
+function luux_dining_fix_loaded(string $name, mixed $value): mixed {
+    $text_fields = ['section_label', 'heading', 'text'];
+    if (! is_string($value) || $value === '' || ! in_array($name, $text_fields, true)) {
+        return $value;
+    }
+
+    return luux_dining_fix_text($value);
+}
+
 const LUUX_DINING_STASH_META = '_luux_dining_stash';
 const LUUX_DINING_LAYOUT     = 'dining';
 
@@ -152,7 +180,7 @@ function luux_acf_dining_normalize_highlights(array $highlights): array {
             continue;
         }
 
-        $normalized[] = ['text' => (string) $text];
+        $normalized[] = ['text' => luux_dining_fix_text((string) $text)];
     }
 
     return $normalized;
@@ -760,7 +788,7 @@ function luux_dining_highlights_from_meta(int $post_id, int $row_index): array {
 
         foreach (luux_acf_dining_normalize_highlights($count_raw) as $item) {
             if (! empty($item['text'])) {
-                $rows[] = ['text' => (string) $item['text']];
+                $rows[] = ['text' => luux_dining_fix_text((string) $item['text'])];
             }
         }
 
@@ -792,7 +820,7 @@ function luux_dining_highlights_from_meta(int $post_id, int $row_index): array {
         $text = luux_read_section_meta($post_id, $row_index, 'highlights_' . $i . '_text');
 
         if ($text !== null && $text !== '') {
-            $rows[] = ['text' => (string) $text];
+            $rows[] = ['text' => luux_dining_fix_text((string) $text)];
         }
     }
 
@@ -878,12 +906,12 @@ add_filter('acf/load_value', function ($value, $post_id, $field) {
                 return (int) $direct;
             }
 
-            return $direct;
+            return luux_dining_fix_loaded($name, $direct);
         }
     }
 
     if ($value !== null && $value !== false && $value !== '') {
-        return $value;
+        return luux_dining_fix_loaded($name, $value);
     }
 
     $stash = get_post_meta((int) $post_id, LUUX_DINING_STASH_META, true);
@@ -895,7 +923,7 @@ add_filter('acf/load_value', function ($value, $post_id, $field) {
             return (int) $stashed;
         }
 
-        return $stashed;
+        return luux_dining_fix_loaded($name, $stashed);
     }
 
     $direct = luux_read_section_meta((int) $post_id, $row_index, $name);
@@ -908,7 +936,7 @@ add_filter('acf/load_value', function ($value, $post_id, $field) {
         return (int) $direct;
     }
 
-    return $direct;
+    return luux_dining_fix_loaded($name, $direct);
 }, 26, 3);
 
 add_filter('rest_pre_insert_page', function ($prepared_post, WP_REST_Request $request) {

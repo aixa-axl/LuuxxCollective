@@ -14,6 +14,14 @@ $video_id = $video_id ? (int) $video_id : 0;
 
 $has_video = ($media_type === 'video' && $video_id);
 $has_media = $has_video || $image_id;
+
+if (function_exists('luux_contact_hero_fix_text')) {
+    foreach (['heading'] as $luux_text_field) {
+        if (isset(${$luux_text_field}) && is_string(${$luux_text_field}) && ${$luux_text_field} !== '') {
+            ${$luux_text_field} = luux_contact_hero_fix_text(${$luux_text_field});
+        }
+    }
+}
 ?>
 
 <section<?php echo $section_id ? ' id="' . esc_attr($section_id) . '"' : ''; ?> class="contact-hero relative flex h-[26.25rem] items-center justify-center overflow-hidden lg:h-[30.625rem]">

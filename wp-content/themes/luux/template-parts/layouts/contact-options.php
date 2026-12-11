@@ -30,7 +30,7 @@ if (
 }
 
 if (is_array($wa_link) && ! empty($wa_link['title'])) {
-    $wa_link['title'] = str_replace(['\\u2192', 'u2192'], '→', (string) $wa_link['title']);
+    $wa_link['title'] = (function_exists('luux_contact_options_fix_text') ? luux_contact_options_fix_text((string) $wa_link['title']) : ((string) $wa_link['title']));
 }
 
 // Call column
@@ -43,6 +43,14 @@ $call_label = luux_sub_field('call_button_label') ?: __('Call Now', 'luux');
 $form_title = luux_sub_field('form_title');
 $form_text  = luux_sub_field('form_text');
 $form_id    = luux_sub_field('form_id');
+
+if (function_exists('luux_contact_options_fix_text')) {
+    foreach (['heading', 'subheading', 'wa_title', 'wa_text', 'call_title', 'call_text', 'call_phone', 'call_label', 'form_title', 'form_text'] as $luux_text_field) {
+        if (isset(${$luux_text_field}) && is_string(${$luux_text_field}) && ${$luux_text_field} !== '') {
+            ${$luux_text_field} = luux_contact_options_fix_text(${$luux_text_field});
+        }
+    }
+}
 ?>
 
 <section<?php echo $section_id ? ' id="' . esc_attr($section_id) . '"' : ''; ?> class="contact-options section-pad bg-brand-white">

@@ -60,6 +60,14 @@ $render_media = static function ($type, $image_id, $video_id) {
     </div>
     <?php
 };
+
+if (function_exists('luux_video_tours_fix_text')) {
+    foreach (['heading', 'text'] as $luux_text_field) {
+        if (isset(${$luux_text_field}) && is_string(${$luux_text_field}) && ${$luux_text_field} !== '') {
+            ${$luux_text_field} = luux_video_tours_fix_text(${$luux_text_field});
+        }
+    }
+}
 ?>
 
 <section<?php echo $section_id ? ' id="' . esc_attr($section_id) . '"' : ''; ?> class="video-tours section-pad">

@@ -30,11 +30,19 @@ if (
 }
 
 if (is_array($cta) && ! empty($cta['title'])) {
-    $cta['title'] = str_replace(['\\u2192', 'u2192'], '→', (string) $cta['title']);
+    $cta['title'] = (function_exists('luux_resort_hero_fix_text') ? luux_resort_hero_fix_text((string) $cta['title']) : ((string) $cta['title']));
 }
 
 $has_video = ($media_type === 'video' && $video_id);
 $has_media = $has_video || $image_id;
+
+if (function_exists('luux_resort_hero_fix_text')) {
+    foreach (['eyebrow', 'heading', 'text'] as $luux_text_field) {
+        if (isset(${$luux_text_field}) && is_string(${$luux_text_field}) && ${$luux_text_field} !== '') {
+            ${$luux_text_field} = luux_resort_hero_fix_text(${$luux_text_field});
+        }
+    }
+}
 ?>
 
 <section<?php echo $section_id ? ' id="' . esc_attr($section_id) . '"' : ''; ?> class="resort-hero resort-hero--bleed relative flex min-h-[640px] flex-col lg:min-h-[780px]">

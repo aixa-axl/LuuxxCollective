@@ -36,6 +36,27 @@ if (
 }
 
 $slide_count = is_array($categories) ? count($categories) : 0;
+
+if (function_exists('luux_travel_style_fix_text')) {
+    foreach (['label', 'heading', 'footer_heading'] as $luux_text_field) {
+        if (isset(${$luux_text_field}) && is_string(${$luux_text_field}) && ${$luux_text_field} !== '') {
+            ${$luux_text_field} = luux_travel_style_fix_text(${$luux_text_field});
+        }
+    }
+    if (is_array($categories)) {
+        foreach ($categories as &$luux_row) {
+            if (! is_array($luux_row)) {
+                continue;
+            }
+            foreach (['title'] as $luux_key) {
+                if (! empty($luux_row[$luux_key]) && is_string($luux_row[$luux_key])) {
+                    $luux_row[$luux_key] = luux_travel_style_fix_text($luux_row[$luux_key]);
+                }
+            }
+        }
+        unset($luux_row);
+    }
+}
 ?>
 
 <section class="bg-brand-cream-light section-pad">
@@ -98,7 +119,7 @@ $slide_count = is_array($categories) ? count($categories) : 0;
                     <p class="font-display text-h3 text-brand-dark lg:max-w-xl"><?php echo esc_html($footer_heading); ?></p>
                 <?php endif; ?>
                 <?php if (! empty($cta['url'])) :
-                    $cta_title = str_replace(['\\u2192', 'u2192'], '→', (string) ($cta['title'] ?? ''));
+                    $cta_title = (function_exists('luux_travel_style_fix_text') ? luux_travel_style_fix_text((string) ($cta['title'] ?? '')) : ((string) ($cta['title'] ?? '')));
                     ?>
                     <a class="link-underline-block link-underline-block--ruled w-full text-brand-dark lg:w-fit"
                        href="<?php echo esc_url($cta['url']); ?>"

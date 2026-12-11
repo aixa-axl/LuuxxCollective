@@ -34,7 +34,28 @@ if (
 }
 
 if (is_array($view_all) && ! empty($view_all['title'])) {
-    $view_all['title'] = str_replace(['\\u2192', 'u2192'], '→', (string) $view_all['title']);
+    $view_all['title'] = (function_exists('luux_reviews_fix_text') ? luux_reviews_fix_text((string) $view_all['title']) : ((string) $view_all['title']));
+}
+
+if (function_exists('luux_reviews_fix_text')) {
+    foreach (['heading'] as $luux_text_field) {
+        if (isset(${$luux_text_field}) && is_string(${$luux_text_field}) && ${$luux_text_field} !== '') {
+            ${$luux_text_field} = luux_reviews_fix_text(${$luux_text_field});
+        }
+    }
+    if (is_array($testimonials)) {
+        foreach ($testimonials as &$luux_row) {
+            if (! is_array($luux_row)) {
+                continue;
+            }
+            foreach (['quote', 'name', 'date'] as $luux_key) {
+                if (! empty($luux_row[$luux_key]) && is_string($luux_row[$luux_key])) {
+                    $luux_row[$luux_key] = luux_reviews_fix_text($luux_row[$luux_key]);
+                }
+            }
+        }
+        unset($luux_row);
+    }
 }
 ?>
 

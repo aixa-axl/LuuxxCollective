@@ -52,6 +52,14 @@ $columns = [
     2 => ['col2-top', 'col2-bottom'],
     3 => ['col3-top', 'col3-bottom'],
 ];
+
+if (function_exists('luux_property_gallery_fix_text')) {
+    foreach (['heading', 'text'] as $luux_text_field) {
+        if (isset(${$luux_text_field}) && is_string(${$luux_text_field}) && ${$luux_text_field} !== '') {
+            ${$luux_text_field} = luux_property_gallery_fix_text(${$luux_text_field});
+        }
+    }
+}
 ?>
 
 <section<?php echo $section_id ? ' id="' . esc_attr($section_id) . '"' : ''; ?> class="property-gallery section-pad">
