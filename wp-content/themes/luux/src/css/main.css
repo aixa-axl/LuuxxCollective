@@ -169,10 +169,11 @@
     top: 100%;
     z-index: 40;
   }
-  /* Mobile menu opens under the header; the group tag hangs over the first links. */
+  /* Mobile menu opens under the fixed header; the group tag hangs over the first links.
+     !important beats the panel's py-6 utility, which lives in a later CSS layer. */
   @media (max-width: 1023px) {
     .site-header:has(.site-header__group-tag) [data-mobile-nav-panel] {
-      padding-top: 3.25rem;
+      padding-top: 4.25rem !important;
     }
   }
   .site-header__group-tag-label {
